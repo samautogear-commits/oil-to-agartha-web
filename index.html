@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Steal all the oil in the Earth. You start with a spoon. Free browser game for computer and phone.">
+<meta property="og:title" content="Oil to Agartha">
+<meta property="og:image" content="https://samautogear-commits.github.io/oil-to-agartha/1.jpg">
+<title>Oil to Agartha</title>
+<style>
+html,body{margin:0;height:100%;background:#040303;color:#fff;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:800}
+#canvas{display:block;position:fixed;inset:0;outline:none}
+#load{position:fixed;inset:0;z-index:5;background:radial-gradient(circle at 50% 70%,#2a1706,#040303 60%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3vmin}
+#load h1{margin:0;color:#ffc759;font-size:min(11vw,17vh)}
+#say{font-size:max(18px,3.6vmin);color:#d9f2ff;padding:0 5vw}
+#bar{width:min(70vw,620px);height:20px;border-radius:12px;background:#221f22;overflow:hidden}
+#fill{height:100%;width:0;border-radius:12px;background:#8f4ddb;transition:width .3s}
+#turn{position:fixed;inset:0;z-index:9;display:none;background:#040303;align-items:center;justify-content:center;text-align:center;font-size:8vw}
+@media (orientation:portrait) and (pointer:coarse){#turn{display:flex}}
+</style>
+<script src="index.js"></script>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="load"><h1>OIL TO AGARTHA</h1><div id="say">Getting the game...</div><div id="bar"><div id="fill"></div></div><a href="https://samautogear-commits.github.io/oil-to-agartha/" style="color:#a99;font-size:14px">About the game and credits</a></div>
+<div id="turn">Turn your phone sideways</div>
+<script>
+const say = document.getElementById('say'), fill = document.getElementById('fill'), load = document.getElementById('load');
+const q = new URLSearchParams(location.search);
+// ---- the engine also builds a "with everything" kind of each surface that is never painted. An empty one takes its place
+{
+	const P = WebGL2RenderingContext.prototype, o = P.shaderSource;
+	const V = '#version 300 es\n//unused\nvoid main() { gl_Position = vec4(0.0); }', F = '#version 300 es\n//unused\nprecision mediump float;\nout vec4 c;\nvoid main() { c = vec4(0.0); }';
+	P.shaderSource = function (s, t) {
+		if (!q.has('all')) {
+			const h = t.slice(0, 2500);
+			if (h.includes('#define BASE_PASS') && h.includes('#define USE_RADIANCE_MAP') && !h.includes('#define DISABLE_LIGHTMAP')) t = this.getShaderParameter(s, this.SHADER_TYPE) === this.VERTEX_SHADER ? V : F;
+		}
+		return o.call(this, s, t);
+	};
+}
+let got = 0;
+function bar() { fill.style.width = (got * 70) + '%'; if (got >= 0.999) say.textContent = 'Lighting the lamps...'; }
+const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":95837108,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+cfg.canvas = document.getElementById('canvas');
+cfg.mainPack = cfg.executable + '.pck';
+cfg.args = ['--main-pack', cfg.mainPack].concat(q.has('test') ? ['--'].concat(q.get('test').split(',')) : []);
+cfg.onProgress = (a, b) => { if (b > 0) got = Math.min(1, a / b); bar(); };
+const engine = new Engine(cfg);
+const missing = Engine.getMissingFeatures({threads: false});
+window.caveStep = k => { fill.style.width = (70 + 30 * k) + '%'; };
+window.caveOpen = () => { load.remove(); };
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+// a phone gets the full screen after the first touch
+addEventListener('touchend', () => { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); });
+if (missing.length) { say.textContent = 'This browser is too old for the game: ' + missing.join(', '); }
+else Promise.all([engine.init(cfg.executable), engine.preloadFile(cfg.mainPack)])
+	.then(() => { say.textContent = 'Opening the cave...'; fill.style.width = '70%'; return new Promise(r => setTimeout(r, 60)); })
+	.then(() => engine.start({}))
+	.catch(e => { say.textContent = 'The game could not start. ' + (e && e.message || e); console.error(e); });
+</script>
+</body>
+</html>
+
